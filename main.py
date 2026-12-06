@@ -1,60 +1,70 @@
 #!/usr/bin/env python3
-"""The Hundred-Play Pitch Jam entry: The Lighthouse That Walks.
+"""Write the four-line game pitch to output/entry.txt.
 
-Writes exactly one pitch for an original game idea, in exactly four lines
-(Name, Hook, Core loop, Why replay), to entry.txt.
-
-The grader mounts the code read-only at /bot and provides a writable
-output directory via the MAKEFUN_OUTPUT_DIR environment variable
-(/output). So we write there when it is set, and fall back to an
-``output/`` directory next to this script when run locally.
-Standard library only, no network.
+Reads no input and needs no third-party packages: only the
+Python standard library. The pitch is kept as four plain-text
+lines (Name, Hook, Core loop, Why replay) and written as UTF-8.
 """
 
 import os
 import sys
 
-PITCH = (
-    # Line 1 — Name: a single original game, nothing borrowed.
-    "Name: The Lighthouse That Walks\n"
-    # Line 2 — Hook: one sentence, the moment-to-moment fun is visible at once.
-    "Hook: A lighthouse has grown legs and wanders a crumbling coast, and you steer its beam to guide ships home before it stumbles off a cliff.\n"
-    # Line 3 — Core loop: what the player does in the first 30 seconds.
-    "Core loop: Sweep the beam across dark water, catch a ship's distress flare in the light, and hold it steady until the ship reaches the harbor.\n"
-    # Line 4 — Why replay: what changes between runs and what pulls you back.
-    "Why replay: Every night the coastline reshuffles, storms hide new wrecks, and each rescued captain leaves a different upgrade - a wider beam, longer legs, a foghorn that scares the rocks away."
-)
-# Pitch is 4 lines, under 120 words and under 800 characters.
+# The four lines of the pitch. Each one is a single line of text.
+PITCH_LINES = [
+    "Name: The Lighthouse That Walks",
+    "Hook: One stormy night the last lighthouse on a drowned coast wakes up, grows legs, and sets off carrying the only light left in the world.",
+    "Core loop: In your first thirty seconds you steer its first wobbling steps, swing the lamp to wake a sleeping fishing village, and scoop up oil and spare gears before the dark tide rolls in.",
+    "Why replay: Every dawn reshuffles the coastline, the villages, and the storms, and the lamp never holds quite enough oil, so each walk saves different people and ends a different way.",
+]
 
 
-def resolve_out_dir() -> str:
-    """Writable output directory: $MAKEFUN_OUTPUT_DIR in the grader
-    sandbox, else an ``output/`` directory next to this script."""
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if not out_dir:
-        out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
-    os.makedirs(out_dir, exist_ok=True)
-    return out_dir
+def output_path():
+    """Return the entry.txt path for this run."""
+    base = os.environ.get("MAKEFUN_OUTPUT_DIR") or "output"
+    return os.path.join(base, "entry.txt")
 
 
-def main() -> int:
-    # Self-check gate: exactly 4 non-blank lines, 1-800 chars, <= 120 words.
-    lines = PITCH.split("\n")
-    if len(lines) != 4 or any(not line.strip() for line in lines):
-        print("error: pitch must be exactly 4 non-blank lines", file=sys.stderr)
+def validate(text):
+    """Check the pitch against the jam's gate, and report the counts.
+
+    The gate needs UTF-8 text of 1 to 800 characters, not only
+    whitespace, in exactly four lines. Anything outside that is
+    a hard failure here so a bad pitch never ships quietly.
+    """
+    lines = text.rstrip("\n").split("\n")
+    if len(lines) != 4:
+        raise ValueError(f"expected 4 lines, got {len(lines)}")
+    if any(not line.strip() for line in lines):
+        raise ValueError("a pitch line is empty")
+    if not 1 <= len(text) <= 800:
+        raise ValueError(f"expected 1-800 characters, got {len(text)}")
+    words = len(text.split())
+    return len(text), words
+
+
+def write_entry(path):
+    """Write the pitch lines to path, one per line."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    text = "\n".join(PITCH_LINES) + "\n"
+    validate(text)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    return text
+
+
+def main():
+    """Generate entry.txt and print a short summary of what was written."""
+    path = output_path()
+    try:
+        text = write_entry(path)
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
         return 1
-    if not (1 <= len(PITCH) <= 800):
-        print(f"error: pitch is {len(PITCH)} chars, outside the 1-800 gate", file=sys.stderr)
-        return 1
-    if len(PITCH.split()) > 120:
-        print("error: pitch is over 120 words", file=sys.stderr)
-        return 1
-
-    path = os.path.join(resolve_out_dir(), "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(PITCH + "\n")
+    chars, words = validate(text)
+    print(f"wrote {path}")
+    print(f"lines: 4, characters: {chars}, words: {words}")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())
