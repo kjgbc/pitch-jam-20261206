@@ -1,0 +1,4 @@
+Name: The Lighthouse That Walks
+Hook: A lighthouse has grown legs and wanders a crumbling coast, and you steer its beam to guide ships home before it stumbles off a cliff.
+Core loop: Sweep the beam across dark water, catch a ship's distress flare in the light, and hold it steady until the ship reaches the harbor.
+Why replay: Every night the coastline reshuffles, storms hide new wrecks, and each rescued captain leaves a different upgrade - a wider beam, longer legs, a foghorn that scares the rocks away.
